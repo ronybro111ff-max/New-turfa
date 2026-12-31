@@ -48,12 +48,19 @@ class VoiceSentenceStreamer(
                     emittedAnyChunk = true
                 }
             } else if (isFirstClauseBoundary) {
-                val candidateRaw = pending.substring(cursor, i + 1)
-                val cleaned = cleanForSpeech(candidateRaw)
-                if (cleaned.length >= firstClauseMinChars) {
-                    ready.add(cleaned)
-                    cursor = i + 1
-                    emittedAnyChunk = true
+                val hasLaterSentenceBoundary = (i + 1 until pending.length).any { laterIndex ->
+                    val later = pending[laterIndex]
+                    later == '।' || later == '?' || later == '!' || later == '\n' ||
+                        (later == '.' && (laterIndex + 1 >= pending.length || pending[laterIndex + 1].isWhitespace()))
+                }
+                if (!hasLaterSentenceBoundary) {
+                    val candidateRaw = pending.substring(cursor, i + 1)
+                    val cleaned = cleanForSpeech(candidateRaw)
+                    if (cleaned.length >= firstClauseMinChars) {
+                        ready.add(cleaned)
+                        cursor = i + 1
+                        emittedAnyChunk = true
+                    }
                 }
             }
             i++
